@@ -1,15 +1,14 @@
-# Must stay at the top: Powerlevel10k instant prompt.
 if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
 export ZSH="$HOME/.oh-my-zsh"
 export HIST_STAMPS="%F %T"
+export EDITOR='nvim'
 
 typeset -U path
 path=(~/.local/bin $path)
 
-# Dracula for zsh-syntax-highlighting; must be set before the plugin loads.
 typeset -gA ZSH_HIGHLIGHT_STYLES
 () {
   local color tokens token
@@ -33,11 +32,8 @@ ZSH_HIGHLIGHT_STYLES[precommand]='fg=#50FA7B,italic'
 ZSH_HIGHLIGHT_STYLES[autodirectory]='fg=#FFB86C,italic'
 
 ZSH_THEME="powerlevel10k/powerlevel10k"
-# zsh-completions is not a real plugin: its completions go on fpath before compinit.
 fpath+=("${ZSH_CUSTOM:-$ZSH/custom}/plugins/zsh-completions/src")
 
-# Order matters: syntax-highlighting wraps the widgets defined before it,
-# and history-substring-search must load after syntax-highlighting.
 plugins=(
   git
   you-should-use
@@ -58,7 +54,6 @@ alias glom="g log --format=%s"
 enter-vi-normal-mode() { zle vi-cmd-mode; }
 zle -N enter-vi-normal-mode
 
-# Accept the whole autosuggestion and put the cursor at the end of the line.
 autosuggest-accept-full() {
   zle autosuggest-accept
   CURSOR=${#BUFFER}

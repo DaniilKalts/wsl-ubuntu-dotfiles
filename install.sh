@@ -10,7 +10,6 @@ header() { STEP=$((STEP + 1)); echo; echo "[$STEP/$TOTAL] $1"; }
 log()    { echo "  $1"; }
 die()    { echo "error: $1" >&2; exit 1; }
 
-# Clone a repo, or fast-forward it if it is already there.
 clone_or_pull() {
     local url="$1" dest="$2" name="$3"
     if [[ -d "$dest/.git" ]]; then
@@ -22,25 +21,46 @@ clone_or_pull() {
     fi
 }
 
-# Symlink a repo file into $HOME, backing up a real file that is in the way.
-link() {
-    local src="$1" dst="$2"
-    if [[ -L "$dst" ]]; then
-        rm -f "$dst"
-    elif [[ -e "$dst" ]]; then
-        log "backup: $dst"
-        mv "$dst" "$dst.bak.$(date +%s)"
-    fi
-    ln -s "$src" "$dst"
-    log "$dst -> $src"
+backup() {
+    local path="$1" dest
+    dest="$path.bak.$(date +%s)"
+    log "backup: $path -> $dest"
+    mv "$path" "$dest"
+}
+
+in_repo() { [[ "$(realpath -m "$1")" == "$SCRIPT_DIR"/* ]]; }
+
+stow_package() {
+    local base="$1" name="$2" target="$3" path
+    log "$name -> $target"
+    mkdir -p "$target"
+
+    for path in "$base/$name"/.config/*/; do
+        [[ -d "$path" ]] || continue
+        path="$target/.config/$(basename "$path")"
+        if [[ -d "$path" && ! -L "$path" ]] && ! in_repo "$path"; then
+            backup "$path"
+        fi
+    done
+
+    while IFS= read -r path; do
+        path="$target/$path"
+        if [[ -L "$path" ]]; then
+            if [[ "$(readlink "$path")" == /* ]] && in_repo "$path"; then
+                rm -f "$path"
+            fi
+        elif [[ -e "$path" ]] && ! in_repo "$path"; then
+            backup "$path"
+        fi
+    done < <(cd "$base/$name" && find . -type f -printf '%P\n')
+
+    stow --restow -t "$target" -d "$base" "$name" || log "$name: stow reported conflicts, see above"
 }
 
 [[ "${EUID:-$(id -u)}" -eq 0 ]] && die "do not run as root"
 command -v apt-get &>/dev/null || die "apt-get not found (Ubuntu only)"
 command -v sudo &>/dev/null || die "sudo not found"
 
-# Update this repo first and restart with the new script if it changed.
-# Skipped when the repo has no upstream branch.
 if [[ -z "${WSL_UBUNTU_UPDATED:-}" ]] && git -C "$SCRIPT_DIR" rev-parse '@{u}' &>/dev/null; then
     echo "Updating $SCRIPT_DIR"
     old="$(git -C "$SCRIPT_DIR" rev-parse HEAD)"
@@ -52,19 +72,33 @@ fi
 
 header "Installing Packages"
 
+APT_PACKAGES=(
+    zsh git curl stow
+
+    ripgrep fd-find unzip
+
+    wl-clipboard
+
+    build-essential libicu-dev nodejs npm python3 python3-pip python3-venv
+    golang-go default-jdk-headless shellcheck
+)
+
 sudo apt-get update
-sudo apt-get install -y zsh git curl
+sudo apt-get install -y "${APT_PACKAGES[@]}"
 
-# Link before installing Oh My Zsh: with KEEP_ZSHRC=yes it keeps our .zshrc
-# instead of writing its own template, which we would then have to back up.
-header "Linking Dotfiles"
+header "Stowing Dotfiles"
 
-link "$SCRIPT_DIR/home/zsh/.zshrc" "$HOME/.zshrc"
-link "$SCRIPT_DIR/home/zsh/.p10k.zsh" "$HOME/.p10k.zsh"
+mkdir -p "$HOME/.config" "$HOME/.local/bin"
+
+for group in config home; do
+    for package in "$SCRIPT_DIR/$group"/*/; do
+        stow_package "$SCRIPT_DIR/$group" "$(basename "$package")" "$HOME"
+    done
+done
+stow_package "$SCRIPT_DIR" bin "$HOME/.local/bin"
 
 header "Setting Up Oh My Zsh"
 
-# Set explicitly: a value exported by an existing zsh session would mislead the installer.
 export ZSH="$HOME/.oh-my-zsh"
 
 if [[ -d "$ZSH/.git" ]]; then
@@ -73,7 +107,6 @@ if [[ -d "$ZSH/.git" ]]; then
 elif [[ -d "$ZSH" ]]; then
     die "$ZSH exists but is not a git repo; remove it and rerun"
 else
-    # Download first: sh -c "$(curl ...)" would run an empty script if curl failed.
     omz_installer="$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" \
         || die "failed to download Oh My Zsh installer"
     RUNZSH=no CHSH=no KEEP_ZSHRC=yes sh -c "$omz_installer" "" --unattended
@@ -99,6 +132,63 @@ for plugin in "${ZSH_PLUGINS[@]}"; do
     [[ "$plugin" == *:* ]] && name="${plugin##*:}"
     clone_or_pull "https://github.com/$repo.git" "$ZSH_CUSTOM/plugins/$name" "$name"
 done
+
+header "Setting Up Neovim"
+
+export PATH="$HOME/.local/bin:$PATH"
+
+if command -v fdfind &>/dev/null; then
+    ln -sfn "$(command -v fdfind)" "$HOME/.local/bin/fd"
+fi
+
+log "installing the pinned tree-sitter CLI (builds Neovim's parsers)"
+bash "$SCRIPT_DIR/bin/install-tree-sitter.sh" \
+    || log "tree-sitter install failed; run bin/install-tree-sitter.sh again later"
+
+if dpkg -s neovim &>/dev/null; then
+    log "removing Ubuntu's neovim package"
+    sudo apt-get remove -y neovim neovim-runtime
+fi
+
+log "installing the pinned Neovim release"
+if bash "$SCRIPT_DIR/bin/install-neovim.sh"; then
+    NVIM="$HOME/.local/bin/nvim"
+
+    log "installing plugins at the commits in nvim-pack-lock.json"
+    "$NVIM" --headless +qa || log "plugin install failed; open Neovim to finish it"
+    echo
+
+    log "building Tree-sitter parsers with a throwaway pinned nvim-treesitter"
+    ts_dir="$(mktemp -d)"
+    if git clone --quiet --filter=blob:none https://github.com/nvim-treesitter/nvim-treesitter.git "$ts_dir" \
+        && git -C "$ts_dir" checkout --quiet 4916d6592ede8c07973490d9322f187e07dfefac; then
+        "$NVIM" --headless -u NONE --cmd "set rtp^=$ts_dir" \
+            +'lua require("nvim-treesitter").setup({}); require("nvim-treesitter").install({ "go", "gomod", "gosum", "gowork", "gotmpl", "sql", "yaml", "xml", "dtd", "json", "toml", "proto", "dockerfile", "make", "bash" }):wait(1800000)' \
+            +qa || log "some parsers failed to build"
+        echo
+    else
+        log "could not fetch nvim-treesitter; parsers not built"
+    fi
+    rm -rf "$ts_dir"
+
+    log "installing language servers into ~/.local/bin"
+    GOBIN="$HOME/.local/bin" go install golang.org/x/tools/gopls@v0.24.0 || log "gopls install failed"
+    GOBIN="$HOME/.local/bin" go install github.com/sqls-server/sqls@v0.2.48 || log "sqls install failed"
+    npm install -g --prefix "$HOME/.local" yaml-language-server@2.0.0 || log "yaml-language-server install failed"
+
+    lemminx_dir="$(mktemp -d)"
+    lemminx_url="https://github.com/redhat-developer/vscode-xml/releases/download/0.31.0/lemminx-linux-x86_64.zip"
+    if curl -fsSL -o "$lemminx_dir/lemminx.zip" "$lemminx_url" \
+        && unzip -q "$lemminx_dir/lemminx.zip" -d "$lemminx_dir" \
+        && echo "2d9ddcc3b3175972bbcfa2d107c92c33d27256e8b8380465d15276d68b21d916  $lemminx_dir/lemminx-linux-x86_64" | sha256sum -c --quiet; then
+        install -m 755 "$lemminx_dir/lemminx-linux-x86_64" "$HOME/.local/bin/lemminx"
+    else
+        log "lemminx install failed"
+    fi
+    rm -rf "$lemminx_dir"
+else
+    log "Neovim install failed; run bin/install-neovim.sh again later"
+fi
 
 header "Setting Default Shell"
 
