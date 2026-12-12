@@ -3,7 +3,32 @@ if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]
 fi
 
 export EDITOR='nvim'
-export EZA_COLORS='uu=36:gu=37:sn=32:sb=32:da=34:ur=34:uw=35:ux=36:ue=36:gr=34:gw=35:gx=36:tr=34:tw=35:tx=36:'
+() {
+  local purple='38;2;189;147;249' pink='38;2;255;121;198' cyan='38;2;139;233;253' green='38;2;80;250;123'
+  local yellow='38;2;241;250;140' red='38;2;255;85;85' fg='38;2;248;248;242' comment='38;2;98;114;164'
+  local style keys key colors=()
+  for style keys in \
+    "1;$purple" 'di' \
+    "1;4;$purple" 'mp' \
+    "$purple" 'da ur gr tr gm' \
+    "$pink" 'uw gw tw oc su sf in im gt' \
+    "1;$pink" 'vi' \
+    "$cyan" 'uu ux ue gx tx ln lp bl mu' \
+    "1;$cyan" 'lo' \
+    "$green" 'sn sb df ds do ga Gm Gc' \
+    "1;$green" 'ex cr' \
+    "$yellow" 'pi sp cm gv Go Gd' \
+    "1;$yellow" 'bd cd sc' \
+    "1;4;$yellow" 'bu' \
+    "$red" 'or cc co gd gc' \
+    "1;$red" 'so lc lm' \
+    "$fg" 'fi gu' \
+    "$comment" 'xx tm gi'
+  do
+    for key in ${=keys}; do colors+=("$key=$style"); done
+  done
+  export EZA_COLORS=${(j.:.)colors}
+}
 
 typeset -U path
 path=(~/.local/bin $path)
@@ -50,7 +75,7 @@ alias cls='clear'
 alias glg="g log --graph --decorate --all --abbrev-commit --date=relative --color --pretty=format:'%C(bold yellow)%h%C(reset) %C(green)%ar%C(reset) %C(bold blue)%d%C(reset)%n  %s %C(dim white)– %an%C(reset)'"
 alias glom='g log --format=%s'
 
-alias ls='eza --icons --color=auto --group-directories-first'
+alias ls='LS_COLORS= eza --icons --color=auto --group-directories-first'
 alias ll='ls -l'
 alias la='ls -a'
 
@@ -71,7 +96,7 @@ _eza_tree() {
     level=(--level=$2)
     shift 2
   fi
-  eza --tree ${=flags} --icons --color=auto --group-directories-first --sort=name $level "$@"
+  LS_COLORS= eza --tree ${=flags} --icons --color=auto --group-directories-first --sort=name $level "$@"
 }
 tree()  { _eza_tree ''  "$@"; }
 treea() { _eza_tree -a "$@"; }

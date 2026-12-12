@@ -71,6 +71,10 @@ rebuilt only when it is missing or its pin changed.
   and is the one file that keeps its comments.
 - The zsh-syntax-highlighting colors (Dracula) are set before Oh My Zsh loads
   the plugin, which reads them at load time.
+- eza's colors (`EZA_COLORS`) are eza's defaults with each color swapped for
+  its Dracula hex, so they don't depend on the terminal's palette. An icon
+  takes its file name's color. `ls` and `tree` run eza with `LS_COLORS`
+  empty, because its per-extension colors would win over `EZA_COLORS`.
 - `~/.local/bin` comes first on `PATH`; `typeset -U path` keeps it free of
   duplicates. `EDITOR` is `nvim`, and `history` shows dates and times.
 
