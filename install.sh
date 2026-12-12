@@ -10,6 +10,8 @@ header() { STEP=$((STEP + 1)); echo; echo "[$STEP/$TOTAL] $1"; }
 log()    { echo "  $1"; }
 die()    { echo "error: $1" >&2; exit 1; }
 
+run_pinned() { bash "$SCRIPT_DIR/bin/$1" || log "$1 failed; run it again later"; }
+
 clone_or_pull() {
     local url="$1" dest="$2" name="$3"
     if [[ -d "$dest/.git" ]]; then
@@ -70,27 +72,30 @@ if [[ -z "${WSL_UBUNTU_UPDATED:-}" ]] && git -C "$SCRIPT_DIR" rev-parse '@{u}' &
     fi
 fi
 
+export PATH="$HOME/.local/bin:$PATH"
+mkdir -p "$HOME/.config" "$HOME/.local/bin"
+
 header "Installing Packages"
 
 APT_PACKAGES=(
-    zsh git curl stow
+    zsh git curl stow unzip
 
-    ripgrep fd-find fzf eza bat unzip
-
-    wl-clipboard
+    ripgrep fd-find fzf eza bat wl-clipboard
 
     ffmpegthumbnailer poppler-utils resvg 7zip jq file
 
-    build-essential libicu-dev nodejs npm python3 python3-pip python3-venv
+    build-essential nodejs npm python3 python3-pip python3-venv
     golang-go default-jdk-headless shellcheck
 )
 
 sudo apt-get update
 sudo apt-get install -y "${APT_PACKAGES[@]}"
 
-header "Stowing Dotfiles"
+ln -sfn "$(command -v fdfind)" "$HOME/.local/bin/fd"
+ln -sfn "$(command -v batcat)" "$HOME/.local/bin/bat"
+log "fd -> fdfind, bat -> batcat"
 
-mkdir -p "$HOME/.config" "$HOME/.local/bin"
+header "Stowing Dotfiles"
 
 for group in config home; do
     for package in "$SCRIPT_DIR/$group"/*/; do
@@ -137,73 +142,18 @@ done
 
 header "Setting Up Neovim"
 
-export PATH="$HOME/.local/bin:$PATH"
-
-if command -v fdfind &>/dev/null; then
-    ln -sfn "$(command -v fdfind)" "$HOME/.local/bin/fd"
-fi
-if command -v batcat &>/dev/null; then
-    ln -sfn "$(command -v batcat)" "$HOME/.local/bin/bat"
-fi
-
-log "installing the pinned tree-sitter CLI (builds Neovim's parsers)"
-bash "$SCRIPT_DIR/bin/install-tree-sitter.sh" \
-    || log "tree-sitter install failed; run bin/install-tree-sitter.sh again later"
-
 if dpkg -s neovim &>/dev/null; then
     log "removing Ubuntu's neovim package"
     sudo apt-get remove -y neovim neovim-runtime
 fi
 
-log "installing the pinned Neovim release"
-if bash "$SCRIPT_DIR/bin/install-neovim.sh"; then
-    NVIM="$HOME/.local/bin/nvim"
-
-    log "installing plugins at the commits in nvim-pack-lock.json"
-    "$NVIM" --headless +qa || log "plugin install failed; open Neovim to finish it"
-    echo
-
-    log "building Tree-sitter parsers with a throwaway pinned nvim-treesitter"
-    ts_dir="$(mktemp -d)"
-    if git clone --quiet --filter=blob:none https://github.com/nvim-treesitter/nvim-treesitter.git "$ts_dir" \
-        && git -C "$ts_dir" checkout --quiet 4916d6592ede8c07973490d9322f187e07dfefac; then
-        "$NVIM" --headless -u NONE --cmd "set rtp^=$ts_dir" \
-            +'lua require("nvim-treesitter").setup({}); require("nvim-treesitter").install({ "go", "gomod", "gosum", "gowork", "gotmpl", "sql", "yaml", "xml", "dtd", "json", "toml", "proto", "dockerfile", "make", "bash" }):wait(1800000)' \
-            +qa || log "some parsers failed to build"
-        echo
-    else
-        log "could not fetch nvim-treesitter; parsers not built"
-    fi
-    rm -rf "$ts_dir"
-
-    log "installing language servers into ~/.local/bin"
-    GOBIN="$HOME/.local/bin" go install golang.org/x/tools/gopls@v0.24.0 || log "gopls install failed"
-    GOBIN="$HOME/.local/bin" go install github.com/sqls-server/sqls@v0.2.48 || log "sqls install failed"
-    npm install -g --prefix "$HOME/.local" yaml-language-server@2.0.0 || log "yaml-language-server install failed"
-
-    lemminx_dir="$(mktemp -d)"
-    lemminx_url="https://github.com/redhat-developer/vscode-xml/releases/download/0.31.0/lemminx-linux-x86_64.zip"
-    if curl -fsSL -o "$lemminx_dir/lemminx.zip" "$lemminx_url" \
-        && unzip -q "$lemminx_dir/lemminx.zip" -d "$lemminx_dir" \
-        && echo "2d9ddcc3b3175972bbcfa2d107c92c33d27256e8b8380465d15276d68b21d916  $lemminx_dir/lemminx-linux-x86_64" | sha256sum -c --quiet; then
-        install -m 755 "$lemminx_dir/lemminx-linux-x86_64" "$HOME/.local/bin/lemminx"
-    else
-        log "lemminx install failed"
-    fi
-    rm -rf "$lemminx_dir"
-else
-    log "Neovim install failed; run bin/install-neovim.sh again later"
-fi
+run_pinned install-neovim.sh
+run_pinned install-tree-sitter.sh
+run_pinned install-parsers.sh
 
 header "Setting Up Yazi"
 
-log "installing the pinned Yazi release"
-bash "$SCRIPT_DIR/bin/install-yazi.sh" \
-    || log "Yazi install failed; run bin/install-yazi.sh again later"
-
-log "installing the pinned Yazi flavor"
-"$HOME/.local/bin/ya" pkg install \
-    || log "Yazi flavor install failed; run ya pkg install again later"
+run_pinned install-yazi.sh
 
 header "Setting Default Shell"
 

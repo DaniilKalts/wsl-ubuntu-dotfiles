@@ -14,7 +14,6 @@ local opt = vim.opt
 opt.termguicolors = true
 opt.number = true
 opt.relativenumber = true
-opt.signcolumn = "yes"
 opt.cursorline = true
 opt.scrolloff = 999
 opt.sidescrolloff = 8
@@ -26,7 +25,6 @@ opt.splitbelow = true
 opt.winborder = "rounded"
 opt.confirm = true
 opt.showtabline = 2
-opt.completeopt = { "menuone", "noselect", "popup", "fuzzy" }
 
 opt.tabstop = 2
 opt.shiftwidth = 2

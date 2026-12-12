@@ -10,6 +10,11 @@
       "src": "https://github.com/nvim-lualine/lualine.nvim",
       "version": "'a905eeebc4e63fdc48b5135d3bf8aea5618fb21c'"
     },
+    "mini.pairs": {
+      "rev": "4a014143fcb4e9df26198ccb3ecff3b9e77a048c",
+      "src": "https://github.com/nvim-mini/mini.pairs",
+      "version": "'4a014143fcb4e9df26198ccb3ecff3b9e77a048c'"
+    },
     "neo-tree.nvim": {
       "rev": "1a14083046d96e88e361d1da00761c40d45012f3",
       "src": "https://github.com/nvim-neo-tree/neo-tree.nvim",

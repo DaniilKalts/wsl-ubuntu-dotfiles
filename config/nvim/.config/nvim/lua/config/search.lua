@@ -58,4 +58,4 @@ end
 vim.keymap.set("n", "<C-p>", pick("files"), { desc = "Find file by name" })
 vim.keymap.set("n", "<C-g>", pick("grep"), { desc = "Search text in project" })
 vim.keymap.set("n", "<leader>/", pick("lines"), { desc = "Search text in this file" })
-vim.keymap.set("n", "<C-m>", toggle_dashboard, { desc = "Toggle menu" })
+vim.keymap.set("n", "<leader>m", toggle_dashboard, { desc = "Toggle menu" })

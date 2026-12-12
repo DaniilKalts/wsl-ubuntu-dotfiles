@@ -1,16 +1,13 @@
-# Powerlevel10k instant prompt. Keep first; nothing above may print.
 if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
-# ── Environment ──────────────────────────────────────────────────────────────
 export EDITOR='nvim'
 export EZA_COLORS='uu=36:gu=37:sn=32:sb=32:da=34:ur=34:uw=35:ux=36:ue=36:gr=34:gw=35:gx=36:tr=34:tw=35:tx=36:'
 
 typeset -U path
 path=(~/.local/bin $path)
 
-# ── Syntax highlighting (Dracula); set before the plugin loads ───────────────
 typeset -gA ZSH_HIGHLIGHT_STYLES
 () {
   local color tokens token
@@ -33,7 +30,6 @@ typeset -gA ZSH_HIGHLIGHT_STYLES
 ZSH_HIGHLIGHT_STYLES[precommand]='fg=#50FA7B,italic'
 ZSH_HIGHLIGHT_STYLES[autodirectory]='fg=#FFB86C,italic'
 
-# ── Oh My Zsh ────────────────────────────────────────────────────────────────
 export ZSH="$HOME/.oh-my-zsh"
 ZSH_THEME='powerlevel10k/powerlevel10k'
 HIST_STAMPS='%F %T'
@@ -49,7 +45,6 @@ fpath+=("${ZSH_CUSTOM:-$ZSH/custom}/plugins/zsh-completions/src")
 source "$ZSH/oh-my-zsh.sh"
 [[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
 
-# ── Aliases ──────────────────────────────────────────────────────────────────
 alias cls='clear'
 
 alias glg="g log --graph --decorate --all --abbrev-commit --date=relative --color --pretty=format:'%C(bold yellow)%h%C(reset) %C(green)%ar%C(reset) %C(bold blue)%d%C(reset)%n  %s %C(dim white)– %an%C(reset)'"
@@ -64,8 +59,6 @@ if (( $+commands[bat] )); then
   alias less='bat --paging=always'
 fi
 
-# ── Functions ────────────────────────────────────────────────────────────────
-# tree [-n DEPTH] [eza args...]; treea adds -a, treel adds -l.
 unalias tree treea treel 2>/dev/null
 _eza_tree() {
   local flags=$1; shift
@@ -85,13 +78,11 @@ treea() { _eza_tree -a "$@"; }
 treel() { _eza_tree -l "$@"; }
 compdef _eza tree treea treel
 
-# cd into a directory picked with fzf.
 cdf() {
   local dir
   dir=$(fd --type d --hidden --exclude .git | fzf --height 40% --reverse) && cd -- "$dir"
 }
 
-# ── Key bindings (vi mode) ───────────────────────────────────────────────────
 autosuggest-accept-full() {
   zle autosuggest-accept
   CURSOR=${#BUFFER}

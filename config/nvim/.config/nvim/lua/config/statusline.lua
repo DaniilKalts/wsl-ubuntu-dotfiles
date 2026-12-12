@@ -3,8 +3,8 @@ require("lualine").setup({
   sections = {
     lualine_a = { { "mode", separator = { left = "" } } },
     lualine_b = { "filename", "branch" },
-    lualine_c = { "diagnostics" },
-    lualine_x = { "lsp_status", "encoding", "fileformat" },
+    lualine_c = {},
+    lualine_x = { "encoding", "fileformat" },
     lualine_y = { "filetype", "progress" },
     lualine_z = { { "location", separator = { right = "" } } },
   },

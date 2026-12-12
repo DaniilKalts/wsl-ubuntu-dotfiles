@@ -93,6 +93,7 @@ vim.o.tabline = "%!v:lua.require'config.buffers'.tabline()"
 local map = vim.keymap.set
 map("n", "<Tab>", cycle("bnext"), { desc = "Next buffer" })
 map("n", "<S-Tab>", cycle("bprevious"), { desc = "Previous buffer" })
+map("n", "<C-i>", "<C-i>", { desc = "Jump forward" })
 map("n", "<leader>w", close_buffer, { desc = "Close buffer" })
 map("n", "<leader>0", go_to(-1), { desc = "Go to last buffer" })
 for i = 1, 9 do

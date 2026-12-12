@@ -23,3 +23,7 @@ fi
 mkdir -p "$(dirname "$link")"
 ln -sfn "$dir/bin/nvim" "$link"
 echo "$link -> $("$link" --version | head -1)"
+
+echo "Installing the plugins at the commits in nvim-pack-lock.json..."
+"$link" --headless +qa
+echo

@@ -8,4 +8,5 @@ vim.pack.add({
   gh("nvim-neo-tree/neo-tree.nvim", "1a14083046d96e88e361d1da00761c40d45012f3"),
   gh("nvim-lualine/lualine.nvim", "a905eeebc4e63fdc48b5135d3bf8aea5618fb21c"),
   gh("folke/snacks.nvim", "e620d0144be6c3fba16026e94a98d4a56d56f1d1"),
+  gh("nvim-mini/mini.pairs", "4a014143fcb4e9df26198ccb3ecff3b9e77a048c"),
 })

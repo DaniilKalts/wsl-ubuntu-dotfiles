@@ -26,3 +26,6 @@ mkdir -p "$bin_dir"
 ln -sfn "$dir/yazi" "$bin_dir/yazi"
 ln -sfn "$dir/ya" "$bin_dir/ya"
 echo "$bin_dir/yazi -> $("$bin_dir/yazi" --version | awk '/Version/ {print $2; exit}')"
+
+echo "Installing the flavor pinned in package.toml..."
+"$bin_dir/ya" pkg install
