@@ -13,8 +13,8 @@ cd ~/projects/wsl-ubuntu
 
 The script:
 
-- installs the apt packages (zsh, stow, ripgrep, fd, wl-clipboard, and the
-  compilers and runtimes: gcc, Node, Python, Go, Java)
+- installs the apt packages (zsh, stow, ripgrep, fd, fzf, eza, wl-clipboard,
+  and the compilers and runtimes: gcc, Node, Python, Go, Java)
 - stows the dotfiles: `home/*` into `~`, `config/*` into `~`, `bin` into
   `~/.local/bin` (real files in the way are backed up as `*.bak.<time>`)
 - installs Oh My Zsh, Powerlevel10k and the plugins
@@ -75,5 +75,7 @@ Icons in the file tree and tab bar need a Nerd Font in Windows Terminal.
 | Alias | Command |
 | --- | --- |
 | `cls` | `clear` |
+| `ls` / `la` / `ll` | `eza` with icons, dirs first; `la` shows hidden, `ll` is long |
+| `tree` / `treea` / `treel` | `eza --tree`, same variants; `-n <depth>` limits the depth |
 | `glg` | Git log graph, all branches |
 | `glom` | Git log, subject lines only |

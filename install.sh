@@ -75,7 +75,7 @@ header "Installing Packages"
 APT_PACKAGES=(
     zsh git curl stow
 
-    ripgrep fd-find unzip
+    ripgrep fd-find fzf eza bat unzip
 
     wl-clipboard
 
@@ -139,6 +139,9 @@ export PATH="$HOME/.local/bin:$PATH"
 
 if command -v fdfind &>/dev/null; then
     ln -sfn "$(command -v fdfind)" "$HOME/.local/bin/fd"
+fi
+if command -v batcat &>/dev/null; then
+    ln -sfn "$(command -v batcat)" "$HOME/.local/bin/bat"
 fi
 
 log "installing the pinned tree-sitter CLI (builds Neovim's parsers)"

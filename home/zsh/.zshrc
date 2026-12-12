@@ -1,14 +1,16 @@
+# Powerlevel10k instant prompt. Keep first; nothing above may print.
 if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
   source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
 fi
 
-export ZSH="$HOME/.oh-my-zsh"
-export HIST_STAMPS="%F %T"
+# ── Environment ──────────────────────────────────────────────────────────────
 export EDITOR='nvim'
+export EZA_COLORS='uu=36:gu=37:sn=32:sb=32:da=34:ur=34:uw=35:ux=36:ue=36:gr=34:gw=35:gx=36:tr=34:tw=35:tx=36:'
 
 typeset -U path
 path=(~/.local/bin $path)
 
+# ── Syntax highlighting (Dracula); set before the plugin loads ───────────────
 typeset -gA ZSH_HIGHLIGHT_STYLES
 () {
   local color tokens token
@@ -31,9 +33,10 @@ typeset -gA ZSH_HIGHLIGHT_STYLES
 ZSH_HIGHLIGHT_STYLES[precommand]='fg=#50FA7B,italic'
 ZSH_HIGHLIGHT_STYLES[autodirectory]='fg=#FFB86C,italic'
 
-ZSH_THEME="powerlevel10k/powerlevel10k"
-fpath+=("${ZSH_CUSTOM:-$ZSH/custom}/plugins/zsh-completions/src")
-
+# ── Oh My Zsh ────────────────────────────────────────────────────────────────
+export ZSH="$HOME/.oh-my-zsh"
+ZSH_THEME='powerlevel10k/powerlevel10k'
+HIST_STAMPS='%F %T'
 plugins=(
   git
   you-should-use
@@ -41,19 +44,54 @@ plugins=(
   zsh-syntax-highlighting
   zsh-history-substring-search
 )
+fpath+=("${ZSH_CUSTOM:-$ZSH/custom}/plugins/zsh-completions/src")
 
 source "$ZSH/oh-my-zsh.sh"
-[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh
+[[ -f ~/.p10k.zsh ]] && source ~/.p10k.zsh
 
-setopt EXTENDED_HISTORY
-
+# ── Aliases ──────────────────────────────────────────────────────────────────
 alias cls='clear'
+
 alias glg="g log --graph --decorate --all --abbrev-commit --date=relative --color --pretty=format:'%C(bold yellow)%h%C(reset) %C(green)%ar%C(reset) %C(bold blue)%d%C(reset)%n  %s %C(dim white)– %an%C(reset)'"
-alias glom="g log --format=%s"
+alias glom='g log --format=%s'
 
-enter-vi-normal-mode() { zle vi-cmd-mode; }
-zle -N enter-vi-normal-mode
+alias ls='eza --icons --color=auto --group-directories-first'
+alias ll='ls -l'
+alias la='ls -a'
 
+if (( $+commands[bat] )); then
+  alias cat='bat --paging=never'
+  alias less='bat --paging=always'
+fi
+
+# ── Functions ────────────────────────────────────────────────────────────────
+# tree [-n DEPTH] [eza args...]; treea adds -a, treel adds -l.
+unalias tree treea treel 2>/dev/null
+_eza_tree() {
+  local flags=$1; shift
+  local -a level
+  if [[ $1 == -n ]]; then
+    if [[ $2 != <-> ]]; then
+      print -u2 "$funcstack[2]: -n needs a number, e.g. $funcstack[2] -n 2"
+      return 2
+    fi
+    level=(--level=$2)
+    shift 2
+  fi
+  eza --tree ${=flags} --icons --color=auto --group-directories-first --sort=name $level "$@"
+}
+tree()  { _eza_tree ''  "$@"; }
+treea() { _eza_tree -a "$@"; }
+treel() { _eza_tree -l "$@"; }
+compdef _eza tree treea treel
+
+# cd into a directory picked with fzf.
+cdf() {
+  local dir
+  dir=$(fd --type d --hidden --exclude .git | fzf --height 40% --reverse) && cd -- "$dir"
+}
+
+# ── Key bindings (vi mode) ───────────────────────────────────────────────────
 autosuggest-accept-full() {
   zle autosuggest-accept
   CURSOR=${#BUFFER}
@@ -62,16 +100,16 @@ zle -N autosuggest-accept-full
 ZSH_AUTOSUGGEST_IGNORE_WIDGETS+=(autosuggest-accept-full)
 
 bindkey -v
-bindkey -M viins 'jk' enter-vi-normal-mode
+bindkey -M viins 'jk' vi-cmd-mode
 () {
   local keymap
   for keymap in viins vicmd; do
-    bindkey -M $keymap '^[a' autosuggest-accept
-    bindkey -M $keymap '^A' autosuggest-accept
-    bindkey -M $keymap '^Y' autosuggest-accept-full
+    bindkey -M $keymap '^[a'  autosuggest-accept
+    bindkey -M $keymap '^A'   autosuggest-accept
+    bindkey -M $keymap '^Y'   autosuggest-accept-full
     bindkey -M $keymap '^[[A' history-substring-search-up
-    bindkey -M $keymap '^[[B' history-substring-search-down
     bindkey -M $keymap '^[OA' history-substring-search-up
+    bindkey -M $keymap '^[[B' history-substring-search-down
     bindkey -M $keymap '^[OB' history-substring-search-down
   done
 }
