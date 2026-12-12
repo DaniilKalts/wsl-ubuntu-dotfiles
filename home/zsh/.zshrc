@@ -99,6 +99,22 @@ autosuggest-accept-full() {
 zle -N autosuggest-accept-full
 ZSH_AUTOSUGGEST_IGNORE_WIDGETS+=(autosuggest-accept-full)
 
+yazi-widget() {
+  local tmp cwd hook
+  tmp="$(mktemp -t yazi-cwd.XXXXXX)"
+  yazi --cwd-file="$tmp" </dev/tty >/dev/tty
+  cwd="$(<"$tmp")"
+  rm -f -- "$tmp"
+  if [[ -n "$cwd" && "$cwd" != "$PWD" ]]; then
+    cd -- "$cwd"
+    for hook in $precmd_functions; do
+      $hook
+    done
+  fi
+  zle reset-prompt
+}
+zle -N yazi-widget
+
 bindkey -v
 bindkey -M viins 'jk' vi-cmd-mode
 () {
@@ -107,6 +123,7 @@ bindkey -M viins 'jk' vi-cmd-mode
     bindkey -M $keymap '^[a'  autosuggest-accept
     bindkey -M $keymap '^A'   autosuggest-accept
     bindkey -M $keymap '^Y'   autosuggest-accept-full
+    bindkey -M $keymap '^E'   yazi-widget
     bindkey -M $keymap '^[[A' history-substring-search-up
     bindkey -M $keymap '^[OA' history-substring-search-up
     bindkey -M $keymap '^[[B' history-substring-search-down

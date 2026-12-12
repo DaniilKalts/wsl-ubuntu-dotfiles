@@ -79,6 +79,8 @@ APT_PACKAGES=(
 
     wl-clipboard
 
+    ffmpegthumbnailer poppler-utils resvg 7zip jq file
+
     build-essential libicu-dev nodejs npm python3 python3-pip python3-venv
     golang-go default-jdk-headless shellcheck
 )
@@ -192,6 +194,16 @@ if bash "$SCRIPT_DIR/bin/install-neovim.sh"; then
 else
     log "Neovim install failed; run bin/install-neovim.sh again later"
 fi
+
+header "Setting Up Yazi"
+
+log "installing the pinned Yazi release"
+bash "$SCRIPT_DIR/bin/install-yazi.sh" \
+    || log "Yazi install failed; run bin/install-yazi.sh again later"
+
+log "installing the pinned Yazi flavor"
+"$HOME/.local/bin/ya" pkg install \
+    || log "Yazi flavor install failed; run ya pkg install again later"
 
 header "Setting Default Shell"
 
